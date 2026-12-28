@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Cả nhà cùng học</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f3440">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cùng học">
+<script>if('serviceWorker'in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <meta name="claude:search" content="Ứng dụng theo dõi việc tự học của cả gia đình: danh sách việc hôm nay cho từng người, lịch tuần và tháng, thói quen, phút tiếng Anh theo kỹ năng, sổ từ vựng ôn ngắt quãng, truyện tiếng Anh theo mức và bảng tổng kết. Giao diện tối giản, thanh bên xanh lục thẫm, nền bạc hà nhạt, điểm nhấn vàng cam. Family study planner, habit tracker, homeschool schedule.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
@@ -35,7 +40,8 @@ nav a{display:flex;gap:12px;align-items:center;min-height:46px;padding:0 12px;bo
 nav a:hover{background:#ffffff14}
 nav a[aria-current]{color:#0b3b38;font-weight:700;background:var(--mint)}
 #side :focus-visible{outline-color:var(--gold)}
-#sync{margin-top:auto;font-size:.8125rem;color:#b9d3d5}
+#foot{margin-top:auto}#sync{font-size:.8125rem;color:#b9d3d5}
+#inst{min-height:44px;color:var(--mint);font-weight:600;text-decoration:underline;text-underline-offset:3px}#inst[hidden]{display:none}
 main{padding:36px clamp(16px,4vw,56px) 72px;max-width:1240px;width:100%}
 .head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:500}
@@ -153,7 +159,7 @@ dialog::backdrop{background:#0007}
 #side{position:static;height:auto;border:0;padding:16px;display:block}
 #brand{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:14px;align-items:center}
 #brand svg{margin:0;grid-row:1/3}#brand b{font-size:1.4rem}#brand p{line-height:1.35}#brand q{display:inline;margin:0;font-size:.9375rem}
-#sync{margin-top:10px}#sync:empty{display:none}
+#foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;margin-top:6px}#sync:empty{display:none}
 nav{position:fixed;inset:auto 0 0;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--deep);z-index:5;padding-bottom:env(safe-area-inset-bottom,0)}
 nav a{flex-direction:column;gap:2px;justify-content:center;min-height:60px;padding:0;font-size:.8125rem;border-radius:0}
 nav a[aria-current]{background:none;color:var(--mint)}
@@ -173,7 +179,7 @@ main{padding:24px 16px 110px}h1{font-size:1.6rem}.hero{padding:14px}.top{grid-te
 <p><q>Trong cách học, lấy tự học là cốt</q> <cite>Theo Hồ Chí Minh</cite></p>
 </header>
 <nav id="nav" aria-label="Các phần"></nav>
-<p id="sync" role="status"></p>
+<div id="foot"><button id="inst" data-a="install" hidden>Cài app vào máy</button><p id="sync" role="status"></p></div>
 </div>
 <main id="main"><p class="empty">Đang mở dữ liệu của gia đình…</p></main>
 </div>
@@ -248,7 +254,7 @@ function apply(rows){let n=0;for(const[k,j,t]of rows){if(!keyOk(k)||(M[k]?.[2]&&
 async function call(c,body){const ctl=new AbortController(),q=setTimeout(()=>ctl.abort(),45000);try{const x=await fetch(c.u,{method:'POST',body:JSON.stringify({k:c.k,...body}),signal:ctl.signal});const j=await x.json();if(!j.ok)throw Object.assign(new Error,{bad:j.e||'loi'});return j}finally{clearTimeout(q)}}
 const status=t=>$('sync').textContent=t,clock=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
 const later=ms=>{clearTimeout(yt);if(Y)yt=setTimeout(sync,ms)};
-async function sync(){if(!Y)return;if(busy){redo=true;return}busy=true;clearTimeout(yt);const c=Y;let ok=false;status('Đang đồng bộ…');
+async function sync(){if(!Y||Y.bad)return;if(busy){redo=true;return}busy=true;clearTimeout(yt);const c=Y;let ok=false;status('Đang đồng bộ…');
  try{for(let i=0;i<60;i++){const cur=flat(),ks=Object.keys(M).filter(k=>M[k][2]).slice(0,400),out=ks.map(k=>[k,cur[k]?JSON.stringify(cur[k]):'',M[k][1]]);
    const x=await call(c,{since:c.since,rows:out});if(Y!==c)return;
    for(const o of out)if(M[o[0]]?.[1]===o[2])M[o[0]][2]=0;
@@ -256,26 +262,37 @@ async function sync(){if(!Y)return;if(busy){redo=true;return}busy=true;clearTime
    if(apply(x.rows)){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}render()}
    saveY();if(!Object.keys(M).some(k=>M[k][2]))break}
   ok=true;status('Đã đồng bộ lúc '+clock())}
- catch(e){if(Y===c)status(e.bad=='khoa'?'Mã kết nối không đúng, hãy kết nối lại trong Cài đặt':navigator.onLine===false?'Đang mất mạng, sẽ đồng bộ lại sau':'Chưa đồng bộ được, sẽ tự thử lại')}
- finally{busy=false;if(Y){const go=redo;redo=false;if(!document.hidden)later(go?500:60000)}}}
-async function connect(u,k,b){u=u.trim();if(!URLOK.test(u))return note('Link chưa đúng. Link ứng dụng web bắt đầu bằng https://script.google.com và kết thúc bằng /exec.');
+ catch(e){if(Y===c&&e.bad=='khoa'&&!c.bad){c.bad=1;saveY();render()}if(Y===c)status(e.bad=='khoa'?'Mật khẩu gia đình đã đổi, hãy đăng nhập lại trong Cài đặt':navigator.onLine===false?'Đang mất mạng, sẽ đồng bộ lại sau':'Chưa đồng bộ được, sẽ tự thử lại')}
+ finally{busy=false;if(Y){const go=redo;redo=false;if(!document.hidden&&!Y.bad)later(go?500:60000)}}}
+async function connect(u,k,b,name){const lab=b?.textContent;u=u.trim();if(!URLOK.test(u))return note('Link chưa đúng. Link ứng dụng web bắt đầu bằng https://script.google.com và kết thúc bằng /exec.');
  if(b){b.disabled=true;b.textContent='Đang kết nối…'}let x;
- try{x=await call({u,k},{since:0,rows:[]})}catch(e){if(b){b.disabled=false;b.textContent='Kết nối'}return note(e.bad=='khoa'?'Mã trong Google Sheet không khớp với máy này. Hãy chép lại đoạn mã, dán đè, rồi triển khai phiên bản mới.':'Chưa kết nối được. Kiểm tra mạng và mục “Ai có quyền truy cập” đã chọn Bất kỳ ai (Anyone).')}
+ try{x=await call({u,k},{since:0,rows:[]})}catch(e){if(b){b.disabled=false;b.textContent=lab}return note(e.bad=='khoa'?'Tên tài khoản hoặc mật khẩu không đúng.':'Chưa kết nối được. Kiểm tra mạng và mục “Ai có quyền truy cập” đã chọn Bất kỳ ai (Anyone).')}
  const fin=mode=>{if(mode=='sheet'){try{localStorage.setItem(KEY+'-truoc-dong-bo',JSON.stringify(S))}catch{}for(const c of COL)S[c]={}}
-  M={};apply(x.rows);Y={u,k,since:x.rev};stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}close();shown='';render();sync();toast('Đã kết nối Google Sheet của gia đình.')};
+  M={};apply(x.rows);Y={u,k,n:name,since:x.rev};stamp();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}close();shown='';render();sync();toast('Đã đăng nhập tài khoản gia đình.')};
  const there=x.rows.some(q=>String(q[0]).startsWith('people|')&&q[1]);if(!there||!people().length)return fin('');
  open('Google Sheet đã có dữ liệu',`<p style="margin-bottom:16px">Máy này cũng đang có dữ liệu riêng. Nếu máy này chỉ mới dùng thử, hãy chọn dùng dữ liệu trong Sheet.</p><div class="row"><button class="btn p" data-a="usesheet">Dùng dữ liệu trong Sheet</button><button class="btn" data-a="usemerge">Gộp cả hai</button></div>`,{fin})}
-const code=(u,k)=>btoa(JSON.stringify([u,k])).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),uncode=t=>{try{const[u,k]=JSON.parse(atob(t.trim().replace(/^.*#k=/,'').replace(/-/g,'+').replace(/_/g,'/')));return URLOK.test(u)&&/^[\w]{20,80}$/.test(k)?[u,k]:null}catch{return null}};
-const newKey=()=>[...crypto.getRandomValues(new Uint8Array(20))].map(x=>x.toString(16).padStart(2,'0')).join('');
-let draft='';try{draft=localStorage.getItem(YK+'-k')||''}catch{}
+const code=(u,n)=>btoa(unescape(encodeURIComponent(JSON.stringify([u,n])))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),uncode=t=>{try{const[u,n]=JSON.parse(decodeURIComponent(escape(atob(String(t).trim().replace(/^.*#gd=/,'').replace(/-/g,'+').replace(/_/g,'/')))));return URLOK.test(u)?[u,String(n||'').slice(0,40)]:null}catch{return null}};
+/* Mật khẩu không rời khỏi máy: app gửi khóa suy ra từ tên + mật khẩu, Google Sheet chỉ giữ mã băm của khóa đó. */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),utf=t=>new TextEncoder().encode(t);
+const sha=async t=>hex(await crypto.subtle.digest('SHA-256',utf(t)));
+const derive=async(n,p)=>hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:310000,salt:utf('ca-nha-cung-hoc|'+n.trim().normalize('NFC').toLowerCase())},await crypto.subtle.importKey('raw',utf(p.normalize('NFC')),'PBKDF2',false,['deriveBits']),256));
+const weak=(n,p,q)=>p.length<10?'Mật khẩu cần ít nhất 10 ký tự.':/^(.)\1+$/.test(p)||p.toLowerCase()==n.trim().toLowerCase()?'Mật khẩu này quá dễ đoán.':p!=q?'Hai lần nhập mật khẩu chưa giống nhau.':'';
 const GS=k=>`/** @OnlyCurrentDoc */
-// Cả nhà cùng học: đồng bộ dữ liệu gia đình. Không chia sẻ đoạn mã này vì có mã riêng.
-const KHOA = '${k}';
+// Cả nhà cùng học: tài khoản chung và dữ liệu của gia đình.
+const KHOA = '${k}'; // mã băm, không phải mật khẩu
+const TEN = 'K_' + KHOA.slice(0, 16);
+const bam = t => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t), Utilities.Charset.UTF_8).map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join('');
 function doPost(e) {
   const tra = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
   let q;
   try { q = JSON.parse(e.postData.contents); } catch (x) { return tra({ok: false, e: 'du-lieu'}); }
-  if (q.k !== KHOA) return tra({ok: false, e: 'khoa'});
+  const kho = PropertiesService.getScriptProperties();
+  if (bam(q.k) !== (kho.getProperty(TEN) || KHOA)) { Utilities.sleep(1500); return tra({ok: false, e: 'khoa'}); }
+  if (q.doi) {
+    if (!/^[0-9a-f]{64}$/.test(q.doi)) return tra({ok: false, e: 'du-lieu'});
+    kho.setProperty(TEN, q.doi);
+    return tra({ok: true});
+  }
   const khoa = LockService.getScriptLock();
   try { khoa.waitLock(25000); } catch (x) { return tra({ok: false, e: 'ban'}); }
   try {
@@ -309,14 +326,25 @@ function doPost(e) {
 }
 function doGet() { return ContentService.createTextOutput('Kết nối của Cả nhà cùng học đang hoạt động.'); }
 `;
-function wizard(){if(!draft){draft=newKey();try{localStorage.setItem(YK+'-k',draft)}catch{}}
- open('Kết nối Google Sheet',`<p class="sub" style="margin-bottom:12px">Làm một lần trên máy tính, bằng tài khoản Google của gia đình. Các máy khác chỉ cần mở link kết nối.</p><ol class="st5"><li>Mở <a href="https://sheets.new" target="_blank" rel="noopener">một Google Sheet mới</a>, đặt tên tùy ý.</li><li>Chọn <b>Tiện ích mở rộng</b> (Extensions), <b>Apps Script</b>. Xóa hết chữ có sẵn, dán đoạn mã dưới đây rồi bấm Lưu.<div class="row" style="margin:8px 0"><button class="btn" data-a="copygs">Chép đoạn mã</button></div><textarea id="gs" readonly rows="4" aria-label="Đoạn mã Apps Script">${E(GS(draft))}</textarea></li><li>Bấm <b>Triển khai</b> (Deploy), <b>Tùy chọn triển khai mới</b> (New deployment), chọn loại <b>Ứng dụng web</b> (Web app).</li><li>Thực thi với tư cách: <b>Tôi</b> (Me). Ai có quyền truy cập: <b>Bất kỳ ai</b> (Anyone). Bấm Triển khai và cấp quyền.<p class="sub">Google có thể báo ứng dụng chưa được xác minh, vì đây là đoạn mã riêng của bạn. Chọn Nâng cao (Advanced) để tiếp tục.</p></li><li>Chép <b>URL ứng dụng web</b> và dán vào đây.</li></ol><form data-f="connect"><label>URL ứng dụng web<input id="yu" name="u" type="url" required placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label><div class="row"><button class="btn p">Kết nối</button></div></form>`)}
-function joinDlg(p){open('Kết nối với dữ liệu gia đình',p?`<p style="margin-bottom:16px">Link này nối máy của bạn với Google Sheet của gia đình. Chỉ tiếp tục nếu link do người nhà gửi, vì dữ liệu trên máy này sẽ được đồng bộ lên đó.</p><div class="row"><button class="btn p" data-a="join">Kết nối</button><button class="btn" data-a="close">Để sau</button></div>`:`<form data-f="join"><label>Dán link kết nối do người nhà gửi<input id="yj" name="c" required autocomplete="off"></label><div><button class="btn p">Kết nối</button></div></form>`,{p})}
-const syncUI=()=>ART?'':`<section class="sec"><h2>Đồng bộ giữa các máy</h2>${Y?`<p class="sub" style="margin-bottom:12px;max-width:60ch">Máy này đang đồng bộ với Google Sheet của gia đình. Dữ liệu tự cập nhật mỗi phút khi app đang mở và ngay sau khi bạn sửa. Mở link kết nối trên máy khác để dùng chung dữ liệu; chỉ gửi link này cho người nhà.</p><div class="row"><button class="btn p" data-a="copylink">Chép link kết nối cho máy khác</button><button class="btn" data-a="syncnow">Đồng bộ ngay</button><button class="btn d" data-a="unlink">Ngắt kết nối</button></div>`:`<p class="sub" style="margin-bottom:12px;max-width:60ch">Dữ liệu được lưu trong một Google Sheet của chính gia đình bạn và tự cập nhật trên mọi máy đã kết nối.</p><div class="row"><button class="btn p" data-a="wizard">Thiết lập lần đầu</button><button class="btn" data-a="joinform">Tôi đã có link kết nối</button></div>`}</section>`;
+const pw=(i,l,a)=>`<label>${l}<input id="${i}" name="${i}" type="password" required maxlength="128" autocomplete="${a}"></label>`,see='<label class="ck"><input type="checkbox" id="see">Hiện mật khẩu</label>';
+function accNew(){open('Tạo tài khoản gia đình',`<p class="sub" style="margin-bottom:14px">Cả nhà dùng chung một tên và một mật khẩu trên mọi máy. Đây là tài khoản riêng của app: đừng dùng lại mật khẩu Gmail.</p><form data-f="accnew"><label>Tên tài khoản<input id="an" name="n" required maxlength="40" autocomplete="username" autocapitalize="off" placeholder="Ví dụ: nha minh"></label>${pw('p1','Mật khẩu (ít nhất 10 ký tự)','new-password')}${pw('p2','Nhập lại mật khẩu','new-password')}${see}<p class="sub">Hãy ghi lại ở nơi an toàn. App không gửi được mật khẩu quên qua email.</p><div><button class="btn p">Tiếp tục</button></div></form>`)}
+function wizard(n,k,h){
+ open('Nơi lưu dữ liệu gia đình',`<p class="sub" style="margin-bottom:12px">Tài khoản cần một Google Sheet của gia đình để lưu dữ liệu. Làm một lần trên máy tính, khoảng 5 phút.</p><ol class="st5"><li>Mở <a href="https://sheets.new" target="_blank" rel="noopener">một Google Sheet mới</a>, đặt tên tùy ý.</li><li>Chọn <b>Tiện ích mở rộng</b> (Extensions), <b>Apps Script</b>. Xóa hết chữ có sẵn, dán đoạn mã dưới đây rồi bấm Lưu.<div class="row" style="margin:8px 0"><button class="btn" data-a="copygs">Chép đoạn mã</button></div><textarea id="gs" readonly rows="4" aria-label="Đoạn mã Apps Script">${E(GS(h))}</textarea></li><li>Bấm <b>Triển khai</b> (Deploy), <b>Tùy chọn triển khai mới</b> (New deployment), chọn loại <b>Ứng dụng web</b> (Web app).</li><li>Thực thi với tư cách: <b>Tôi</b> (Me). Ai có quyền truy cập: <b>Bất kỳ ai</b> (Anyone). Bấm Triển khai và cấp quyền.<p class="sub">Google có thể báo ứng dụng chưa được xác minh, vì đây là đoạn mã riêng của bạn. Chọn Nâng cao (Advanced) để tiếp tục.</p></li><li>Chép <b>URL ứng dụng web</b> và dán vào đây.</li></ol><form data-f="connect"><label>URL ứng dụng web<input id="yu" name="u" type="url" required placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label><div class="row"><button class="btn p">Hoàn tất</button></div></form>`,{n,k,h})}
+function login(p){open('Đăng nhập tài khoản gia đình',`<form data-f="login">${p?`<p class="sub">Link này mở tài khoản gia đình. Chỉ đăng nhập nếu link do người nhà gửi.</p>`:`<label>Link gia đình (chép từ máy đã đăng nhập)<input id="yj" name="c" required autocomplete="off"></label>`}<label>Tên tài khoản<input id="an" name="n" required maxlength="40" autocomplete="username" autocapitalize="off" value="${E(p?.[1])}"></label>${pw('p1','Mật khẩu','current-password')}${see}<div class="row"><button class="btn p">Đăng nhập</button></div></form>`,{p});$(p?.[1]?'p1':p?'an':'yj').focus()}
+function pwDlg(){open('Đổi mật khẩu',`<form data-f="pw">${pw('p0','Mật khẩu hiện tại','current-password')}${pw('p1','Mật khẩu mới (ít nhất 10 ký tự)','new-password')}${pw('p2','Nhập lại mật khẩu mới','new-password')}${see}<p class="sub">Các máy khác sẽ phải đăng nhập lại bằng mật khẩu mới.</p><div><button class="btn p">Đổi mật khẩu</button></div></form>`)}
+const syncUI=()=>ART?'':`<section class="sec"><h2>Tài khoản gia đình</h2>${Y?`<p style="margin-bottom:6px">Đang dùng tài khoản <b>${E(Y.n)}</b></p><p class="sub" style="margin-bottom:12px;max-width:60ch">Mọi máy đăng nhập tài khoản này thấy cùng dữ liệu. App tự cập nhật mỗi phút khi đang mở và ngay sau khi bạn sửa. Để thêm máy, mở link gia đình trên máy đó rồi nhập mật khẩu.</p><div class="row">${Y.bad?'<button class="btn p" data-a="relogin">Đăng nhập lại</button>':''}<button class="btn ${Y.bad?'':'p'}" data-a="copylink">Chép link gia đình</button><button class="btn" data-a="syncnow">Đồng bộ ngay</button><button class="btn" data-a="pwform">Đổi mật khẩu</button><button class="btn d" data-a="unlink">Đăng xuất</button></div>`:`<p class="sub" style="margin-bottom:12px;max-width:60ch">Một tài khoản chung cho cả nhà: đăng nhập trên mọi máy và thấy cùng dữ liệu. Dữ liệu lưu trong Google Sheet của chính gia đình bạn.</p><div class="row"><button class="btn p" data-a="accnew">Tạo tài khoản</button><button class="btn" data-a="joinform">Đăng nhập</button></div>`}</section>`;
+/* ---------- Cài app ---------- */
+let ipe=null;const alone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function instBtn(){$('inst').hidden=ART||!document.querySelector('link[rel=manifest]')||alone()}
+function instDlg(){const a=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(a)||(/Mac/.test(a)&&navigator.maxTouchPoints>1),an=/Android/.test(a);
+ const way={ios:['iPhone, iPad','Mở link này bằng Safari, bấm nút Chia sẻ, chọn Thêm vào MH chính (Add to Home Screen), rồi bấm Thêm.'],an:['Điện thoại Android','Mở link này bằng Chrome, bấm nút ba chấm, chọn Cài đặt ứng dụng (Install app) hoặc Thêm vào màn hình chính.'],pc:['Máy tính Windows, Mac','Mở link này bằng Chrome hoặc Edge, bấm biểu tượng cài đặt ở cuối thanh địa chỉ, rồi bấm Cài đặt. Trên Safari của Mac: chọn Tệp (File), Thêm vào Dock.']},me=ios?'ios':an?'an':'pc';
+ open('Cài Cả nhà cùng học',alone()?'<p>App đã được cài và đang chạy trên máy này.</p>':`${ipe?'<p style="margin-bottom:14px">Máy này cài được ngay, không cần qua cửa hàng ứng dụng.</p><button class="btn p" data-a="doinst" style="margin-bottom:18px">Cài app</button>':''}${[me,...['ios','an','pc'].filter(x=>x!=me)].map((x,i)=>`<h3 style="margin-top:${i?16:0}px">${way[x][0]}${i?'':' (máy này)'}</h3><p>${way[x][1]}</p>`).join('')}<p class="sub" style="margin-top:16px">Nếu mở link từ Zalo hay Facebook, hãy chọn mở bằng trình duyệt trước. Sau khi cài, app mở được cả khi mất mạng.</p>`,{inst:1})}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ipe=e;if($('dl').open&&dg?.inst)instDlg()});
+addEventListener('appinstalled',()=>{ipe=null;$('inst').hidden=true;if($('dl').open&&dg?.inst)close();toast('Đã cài app. Tìm biểu tượng Cả nhà cùng học trên máy.')});
 async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch{const g=$('gs');if(g&&g.value==t){g.focus();g.select();note('Trình duyệt chặn sao chép tự động. Đoạn mã đã được chọn, hãy bấm Ctrl+C.')}else open('Chép nội dung này',`<textarea id="gs" readonly rows="5">${E(t)}</textarea>`)}}
 async function boot(){
  if(ART)db=await window.claude.use('db').catch(()=>null);
- if(!db){loadLocal();if(!ART)loadY();ready=true;status('Dữ liệu lưu trên thiết bị này');render();if(Y){stamp();sync()}return}
+ if(!db){loadLocal();if(!ART)loadY();ready=true;status('Dữ liệu lưu trên thiết bị này');render();if(Y?.bad)status('Mật khẩu gia đình đã đổi, hãy đăng nhập lại trong Cài đặt');if(Y){stamp();sync()}return}
  $('sync').textContent='Đang đồng bộ…';
  const live=new Set(),slow=setTimeout(()=>{$('sync').textContent='Chưa kết nối được, dữ liệu có thể chưa mới nhất'},10000);
  for(const c of COL)db.collection(c).onSnapshot(s=>{
@@ -386,7 +414,7 @@ const PG={
  <section class="sec"><h2>Hiển thị</h2><label class="ck"><input type="checkbox" id="big" data-c="big" ${document.documentElement.classList.contains('big')?'checked':''}>Chữ to hơn, dễ đọc cho bạn nhỏ và ông bà</label></section>
  ${syncUI()}
  <section class="sec"><h2>Sao lưu</h2><p class="sub" style="margin-bottom:12px;max-width:60ch">File sao lưu chứa toàn bộ dữ liệu của gia đình. Khi nhập, dữ liệu trong file được gộp vào dữ liệu đang có; mục trùng nhau lấy theo file.</p><div class="row"><button class="btn" data-a="export">Xuất file sao lưu</button><button class="btn" data-a="import">Nhập file sao lưu</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
- <section class="sec"><h2>Giới thiệu</h2><p style="max-width:62ch">Ứng dụng giúp mỗi người trong nhà tự lên lịch, tự học và cùng nhìn lại mỗi tuần. ${db?'Dữ liệu lưu trong ứng dụng này và đồng bộ giữa những thiết bị được chia sẻ.':Y?'Dữ liệu nằm trên thiết bị này và trong Google Sheet của gia đình.':'Dữ liệu chỉ nằm trong trình duyệt của thiết bị này; bật đồng bộ hoặc dùng file sao lưu để chuyển sang máy khác.'}</p><p class="sub" style="margin-top:10px;max-width:62ch">Câu dưới tên ứng dụng dựa theo lời dạy của Hồ Chí Minh về cách học tập trong “Sửa đổi lối làm việc” (1947).</p></section></div>`}
+ <section class="sec"><h2>Giới thiệu</h2><p style="max-width:62ch">Ứng dụng giúp mỗi người trong nhà tự lên lịch, tự học và cùng nhìn lại mỗi tuần. ${db?'Dữ liệu lưu trong ứng dụng này và đồng bộ giữa những thiết bị được chia sẻ.':Y?'Dữ liệu nằm trên thiết bị này và trong tài khoản gia đình.':'Dữ liệu chỉ nằm trong trình duyệt của thiết bị này; tạo tài khoản gia đình hoặc dùng file sao lưu để chuyển sang máy khác.'}</p><p class="sub" style="margin-top:10px;max-width:62ch">Câu dưới tên ứng dụng dựa theo lời dạy của Hồ Chí Minh về cách học tập trong “Sửa đổi lối làm việc” (1947).</p></section></div>`}
 };
 const logForm=(s)=>`<form id="lg" data-f="log"><div class="f2"><label>Môn<select id="lgs" name="s">${SUB.map(x=>`<option ${x==s?'selected':''}>${x}</option>`).join('')}</select></label><label>Kỹ năng tiếng Anh<select id="lgk" name="k"><option value="">Không chọn</option>${SK.map(x=>`<option>${x}</option>`).join('')}</select></label><label>Số phút<input id="lgm" name="m" type="number" inputmode="numeric" min="1" max="600" required list="mm"></label></div><label>Học gì (không bắt buộc)<input id="lgt" name="t" maxlength="120"></label><datalist id="mm"><option>10<option>15<option>20<option>30<option>45</datalist><div><button class="btn p">Ghi lại</button></div></form>`;
 const TB={
@@ -418,7 +446,7 @@ function report(){const[a,b,n]=range(),ps=people().filter(p=>!V.who||p.id==V.who
  ${tot&&ps.length>1?`<section class="pan" style="margin-bottom:18px"><h2>Thời gian học của từng người</h2>${st.map(([p,s])=>bar(p.n,s.m,mx,kc(p))).join('')}</section>`:''}
  <div class="cols">${st.map(([p,s])=>`<section class="${kc(p)}"><h2><span class="av">${E([...p.n][0])}</span>${E(p.n)}</h2><div class="big3"><div><b>${s.pc}%</b><small>${s.i}/${s.n} việc xong</small></div><div><b>${s.w}</b><small>từ mới</small></div><div><b>${s.rd}</b><small>truyện đã đọc</small></div></div>${s.bs.length?'<h3>Theo môn</h3>'+s.bs.map(x=>bar(x[0],x[1],s.bs[0][1],kc(p))).join(''):'<p class="empty">Chưa ghi phút học nào trong thời gian này.</p>'}${s.sk.length?'<h3 style="margin-top:14px">Tiếng Anh theo kỹ năng</h3>'+s.sk.map(x=>bar(x[0],x[1],Math.max(...s.sk.map(y=>y[1])),kc(p))).join(''):''}</section>`).join('')}</div><p class="sub" style="margin-top:24px">Tỉ lệ việc xong tính đến hết hôm nay.</p>`}
 function first(){return`<div class="setup pan"><h1>Trong nhà có ai cùng học?</h1><p class="sub" style="margin-top:8px">Sửa tên, thêm hoặc bớt người. Mọi thứ đều đổi được sau này trong Cài đặt.</p><form data-f="setup">${setup.map((p,i)=>`<div class="pr"><input id="sn${i}" data-i="${i}" aria-label="Tên người ${i+1}" value="${E(p.n)}" required maxlength="40"><select id="sr${i}" data-i="${i}" aria-label="Vai trò"><option ${p.r=='Con'?'selected':''}>Con</option><option ${p.r!='Con'?'selected':''}>Người lớn</option></select><button type="button" class="btn sq" data-a="srm" data-v="${i}" aria-label="Bớt người này" ${setup.length<2?'disabled':''}>${ic('x')}</button></div>`).join('')}<div><button type="button" class="btn" data-a="sadd">${ic('plus')}Thêm người</button></div>
- <label class="ck"><input type="checkbox" id="sh" checked>Tạo sẵn vài thói quen gợi ý cho mỗi người</label><p class="sub">Con: đọc sách, chép thành ngữ, 2 bài toán, viết tiếng Anh. Người lớn: tự học chuyên môn, đọc sách cùng con.</p><div class="row"><button class="btn p">Bắt đầu</button><button type="button" class="btn" data-a="import">Nhập từ file sao lưu</button>${ART?'':'<button type="button" class="btn" data-a="joinform">Tôi có link kết nối</button>'}</div></form><input type="file" id="file" accept=".json,application/json" hidden></div>`}
+ <label class="ck"><input type="checkbox" id="sh" checked>Tạo sẵn vài thói quen gợi ý cho mỗi người</label><p class="sub">Con: đọc sách, chép thành ngữ, 2 bài toán, viết tiếng Anh. Người lớn: tự học chuyên môn, đọc sách cùng con.</p><div class="row"><button class="btn p">Bắt đầu</button><button type="button" class="btn" data-a="import">Nhập từ file sao lưu</button>${ART?'':'<button type="button" class="btn" data-a="joinform">Đăng nhập tài khoản gia đình</button>'}</div></form><input type="file" id="file" accept=".json,application/json" hidden></div>`}
 /* ---------- Vẽ lại, giữ nguyên ô đang nhập ---------- */
 let shown='';
 function render(){
@@ -431,8 +459,9 @@ function render(){
  if($('wks'))$('wks').scrollLeft=wk??(((D(today()).getDay()+6)%7)*108-20);
  if(f&&$(f)&&!$('dl').open)$(f).focus({preventScroll:true});shown=key;flash='';
  document.title=had&&V.page!='hom-nay'?NAV.find(x=>x[0]==V.page)[2]+' | Cả nhà cùng học':'Cả nhà cùng học'}
-function linkIn(){if(ART||!location.hash.startsWith('#k='))return;const p=uncode(location.hash);history.replaceState(null,'',location.pathname+location.search);p?joinDlg(p):toast('Link kết nối không đúng.')}
-function route(){linkIn();const h=location.hash.slice(1);V.page=PG[h]?h:'hom-nay';if(ready||people().length)render()}
+function linkIn(){if(ART||!location.hash.startsWith('#gd='))return;const p=uncode(location.hash);history.replaceState(null,'',location.pathname+location.search);p?login(p):toast('Link gia đình không đúng.')}
+function instIn(){if(!ART&&location.hash=='#cai-app'){history.replaceState(null,'',location.pathname+location.search);instDlg()}}
+function route(){linkIn();instIn();const h=location.hash.slice(1);V.page=PG[h]?h:'hom-nay';if(ready||people().length)render()}
 /* ---------- Hộp thoại ---------- */
 let dg=null;const open=(t,h,c)=>{dg=c||null;$('dl').innerHTML=`<div class="dh"><h2 id="dt">${t}</h2><button class="btn sq" data-a="close" aria-label="Đóng">${ic('x')}</button></div>${h}`;if(!$('dl').open)$('dl').showModal();$('dl').scrollTop=0};
 const close=()=>$('dl').open&&$('dl').close();
@@ -492,16 +521,19 @@ goal(){const p=S.people[me()];open('Mục tiêu tiếng Anh mỗi tuần',`<form
 person:e=>personDlg(e.dataset.v),
 export:()=>save('ca-nha-cung-hoc-'+today()+'.json',JSON.stringify({app:'ca-nha-cung-hoc',v:1,data:S})),
 import:()=>$('file').click(),
-wizard,joinform:()=>joinDlg(),join:b=>connect(...dg.p,b),copygs:()=>copy(GS(draft),'Đã chép đoạn mã.'),
-copylink:()=>copy(location.href.split('#')[0]+'#k='+code(Y.u,Y.k),'Đã chép link. Chỉ gửi cho người nhà.'),syncnow:()=>sync(),
+accnew:accNew,joinform:()=>login(),relogin:()=>login([Y.u,Y.n]),pwform:pwDlg,copygs:()=>copy(GS(dg.h),'Đã chép đoạn mã.'),
+install:instDlg,async doinst(){const e=ipe;ipe=null;if(e){close();e.prompt();await e.userChoice}},
+copylink:()=>copy(location.href.split('#')[0]+'#gd='+code(Y.u,Y.n),'Đã chép link gia đình. Máy khác mở link rồi nhập mật khẩu.'),syncnow:()=>sync(),
 usesheet:()=>dg.fin('sheet'),usemerge:()=>dg.fin('merge'),
-unlink(){ask('Ngắt kết nối máy này?','Dữ liệu vẫn còn trên máy này và trong Google Sheet, nhưng sẽ không tự cập nhật nữa.','Ngắt kết nối',()=>{Y=null;M={};clearTimeout(yt);saveY();status('Dữ liệu lưu trên thiết bị này');render()})},
+unlink(){ask('Đăng xuất trên máy này?','Dữ liệu vẫn còn trên máy này và trong tài khoản gia đình, nhưng máy này sẽ không tự cập nhật nữa.','Đăng xuất',()=>{Y=null;M={};clearTimeout(yt);saveY();status('Dữ liệu lưu trên thiết bị này');render()})},
 sadd(){setup.push({n:'',r:'Con'});render();$('sn'+(setup.length-1)).focus()},srm(e){setup.splice(+e.dataset.v,1);shown='';render()}
 };
 const note=m=>{let n=$('dn');if(!n){n=document.createElement('p');n.id='dn';n.setAttribute('role','alert');n.style.cssText='margin-top:12px;color:var(--bad)';$('dl').append(n)}n.textContent=m;n.scrollIntoView({block:'nearest'})};
 const F={
-connect:(f,o,el)=>connect(o.u,draft,el.querySelector('.btn')),
-join(f,o,el){const p=uncode(o.c);if(!p)return note('Link kết nối chưa đúng, hãy chép lại từ máy đã kết nối.');connect(...p,el.querySelector('.btn'))},
+async accnew(f,o,el){const e=weak(o.n,o.p1,o.p2);if(e)return note(e);if(!crypto.subtle)return note('Hãy mở app bằng link https để tạo tài khoản.');const b=el.querySelector('.btn');b.disabled=true;const n=o.n.trim(),k=await derive(n,o.p1);wizard(n,k,await sha(k))},
+connect:(f,o,el)=>connect(o.u,dg.k,el.querySelector('.btn'),dg.n),
+async login(f,o,el){const p=dg.p||uncode(o.c);if(!p)return note('Link gia đình chưa đúng, hãy chép lại từ máy đã đăng nhập.');const b=el.querySelector('.btn');b.disabled=true;const k=await derive(o.n,o.p1);b.disabled=false;connect(p[0],k,b,o.n.trim())},
+async pw(f,o,el){const e=weak(Y.n,o.p1,o.p2);if(e)return note(e);const b=el.querySelector('.btn');b.disabled=true;const c=Y,old=await derive(c.n,o.p0),k=await derive(c.n,o.p1);try{await call({u:c.u,k:old},{doi:await sha(k)});c.k=k;delete c.bad;saveY();close();render();sync();toast('Đã đổi mật khẩu gia đình.')}catch(x){b.disabled=false;note(x.bad=='khoa'?'Mật khẩu hiện tại không đúng.':'Chưa đổi được, hãy kiểm tra mạng rồi thử lại.')}},
 task(f,o){if(o.rep=='weekly'&&!f.getAll('dow').length)return note('Chọn ít nhất một thứ trong tuần.');if(o.rep!='none'&&o.until&&o.until<o.date)return note('Ngày kết thúc phải sau ngày bắt đầu.');const{id,d}=dg,old=id?S.tasks[id]:{o:Date.now()};
  const t={...old,title:o.title.trim(),p:o.p,s:o.s,k:o.s=='Tiếng Anh'?o.k:'',date:o.date,time:o.time,min:num(o.min,0,600),rep:o.rep,dow:f.getAll('dow').map(Number),until:o.rep=='none'?'':o.until,habit:o.rep!='none'&&!!o.habit,note:o.note.trim()};if(!t.title)return note('Việc cần có tên.');
  put('tasks',id||uid(),t);if(o.act!=null)patch('days',d,{d:{[id]:{p:t.p,s:t.s,k:t.k,m:num(o.act,0,600)}}});close();render()},
@@ -517,6 +549,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.i&&t.id[0]=='s')setup[t.dataset.i][t.id[1]]=t.value});
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.id=='ks')$('kkw').hidden=t.value!='Tiếng Anh';
+ if(t.id=='see')for(const i of['p0','p1','p2'])if($(i))$(i).type=t.checked?'text':'password';
  if(t.id=='kr'){$('kw').hidden=t.value!='weekly';$('ku').hidden=t.value=='none'}
  if(t.id=='big'){document.documentElement.classList.toggle('big',t.checked);try{t.checked?localStorage.setItem(KEY+'-big','1'):localStorage.removeItem(KEY+'-big')}catch{}}
  if(t.id=='file'&&t.files[0]){let j;try{j=JSON.parse(await t.files[0].text())}catch{}t.value='';if(j?.app!='ca-nha-cung-hoc'||!isO(j.data))return toast('File này không phải bản sao lưu của ứng dụng.');
@@ -528,9 +561,9 @@ addEventListener('storage',e=>{if(!db&&ready&&[KEY,YK,MK].includes(e.key)){loadL
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&known!=today()){if(V.day==known)V.day=today();if(V.rday==known)V.rday=today();known=today();if(ready)render()}if(Y){if(document.hidden){if(Object.keys(M).some(k=>M[k][2]))sync()}else sync()}});
 addEventListener('online',()=>sync());
 /* Giữ màn hình đang xem và nội dung đang gõ khi ứng dụng lên phiên bản mới */
-const hot=window.claude?.hot,fields=()=>Object.fromEntries([...document.querySelectorAll('main input[id],main textarea[id],main select[id],dialog[open] input[id],dialog[open] textarea[id],dialog[open] select[id]')].filter(e=>e.type!='file'&&!e.dataset.c).map(e=>[e.id,e.type=='checkbox'?e.checked:e.value]));
+const hot=window.claude?.hot,fields=()=>Object.fromEntries([...document.querySelectorAll('main input[id],main textarea[id],main select[id],dialog[open] input[id],dialog[open] textarea[id],dialog[open] select[id]')].filter(e=>e.type!='file'&&e.type!='password'&&!/^p\d$/.test(e.id)&&!e.dataset.c).map(e=>[e.id,e.type=='checkbox'?e.checked:e.value]));
 hot?.snapshot?.(()=>({V,setup,f:fields(),t:$('dl').open&&$('kt')?{id:dg.id,d:dg.d}:null}));
-const go=async d=>{const s=d?.V?d:null;if(s){Object.assign(V,s.V);setup=s.setup||setup}const h=location.hash.slice(1);if(PG[h])V.page=h;await boot();linkIn();if(!s)return;let n=0;const iv=setInterval(()=>{if(ready||++n>40){clearInterval(iv);if(!ready)return;if(s.t&&(!s.t.id||S.tasks[s.t.id]))taskDlg(s.t.id,s.t.d);for(const i in s.f){const e=$(i);if(e)e.type=='checkbox'?e.checked=s.f[i]:e.value=s.f[i]}$('kr')?.dispatchEvent(new Event('change',{bubbles:true}));$('ks')?.dispatchEvent(new Event('change',{bubbles:true}))}},250)};
+const go=async d=>{const s=d?.V?d:null;if(s){Object.assign(V,s.V);setup=s.setup||setup}const h=location.hash.slice(1);if(PG[h])V.page=h;instBtn();await boot();linkIn();instIn();if(!s)return;let n=0;const iv=setInterval(()=>{if(ready||++n>40){clearInterval(iv);if(!ready)return;if(s.t&&(!s.t.id||S.tasks[s.t.id]))taskDlg(s.t.id,s.t.d);for(const i in s.f){const e=$(i);if(e)e.type=='checkbox'?e.checked=s.f[i]:e.value=s.f[i]}$('kr')?.dispatchEvent(new Event('change',{bubbles:true}));$('ks')?.dispatchEvent(new Event('change',{bubbles:true}))}},250)};
 hot?.ready?hot.ready(go):go(hot?.data);
 }
 </script>
